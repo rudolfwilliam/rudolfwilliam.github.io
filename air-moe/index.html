@@ -68,7 +68,7 @@
     </a>
   </div>
   <p class="tldr">
-    <b>TL;DR</b>: Granular MoEs want millions of tiny experts, but scoring every expert for every token is too costly.
+    <b>TL;DR</b>: We want to train MoEs with millions of tiny experts, but scoring every expert for every token is too costly.
     AIR-MoE first <b>shortlists</b> experts with a vector-quantised inverted index, then <b>scores</b> only the shortlist exactly.
   </p>
 </header>
@@ -100,7 +100,7 @@
           <div class="step-texts">
             <div class="step-text active" data-title="Setup">
               <h3>Experts, centroids and a codebook</h3>
-              <p>Every expert is a tiny FFN with a router centroid $\mathbf{w}_e$. AIR-MoE projects these centroids onto the unit sphere, shown here as the ring of $E$ experts. Token states are not normalised, so they generally lie off the sphere.</p>
+              <p>Every expert is a tiny FFN with a router centroid $\mathbf{w}_e$. AIR-MoE projects these centroids onto the unit sphere, shown here as the ring of $E$ experts. Token states are not normalized, so they generally lie off the sphere.</p>
               <p>A small codebook $\mathbf{C}=\{\mathbf{c}_g\}_{g=1}^{G}$ with $G \ll E$ divides token space into cells.</p>
             </div>
             <div class="step-text" data-title="Inverted index">
@@ -228,7 +228,7 @@
         Choosing the top-$K$ experts for a token is a <em>maximum inner product search</em> over all $E$ expert centroids.
         Earlier granular routers make this search cheaper by restricting the model.
         Hierarchical MoE partitions experts into fixed groups, and PEER forces expert keys into a Cartesian product structure.
-        AIR-MoE takes its idea from inverted-file indices in approximate nearest-neighbour search and adds no such restrictions.
+        AIR-MoE takes its idea from inverted-file indices in approximate nearest-neighbor search and adds no such restrictions.
       </p>
 
       <div class="steps">
@@ -257,14 +257,14 @@
         Because the expert centroids have unit norm, moving a token from $\mathbf{h}$ to its codeword $\mathbf{c}(\mathbf{h})$
         changes every logit by at most $\lVert\mathbf{h}-\mathbf{c}(\mathbf{h})\rVert_2$.
         So the shortlist's share of the softmax mass can shrink by at most a factor $e^{-\epsilon}$, and the rest can grow by at most $e^{\epsilon}$.
-        At validation time (no routing jitter), this gives a lower bound on the share of routing mass that the shortlist keeps:
+        At validation time (no routing jitter), this gives a lower bound on the share of routing mass that the shortlist "retains":
       </p>
       $$\mathrm{MassRecall}(\mathbf{h}) := \sum_{e\in L(\mathbf{c}(\mathbf{h}))} \pi_e(\mathbf{h}) \;\ge\; \frac{\rho_M}{\rho_M + (1-\rho_M)\, e^{2\epsilon(\mathbf{h})}},
       \qquad \rho_M := \sum_{e\in L(\mathbf{c}(\mathbf{h}))} \pi_e\big(\mathbf{c}(\mathbf{h})\big).$$
       <p>
         Here $\epsilon(\mathbf{h}) = \lVert\mathbf{h}-\mathbf{c}(\mathbf{h})\rVert_2$ is the quantization error and $\rho_M$ is the routing mass that the codeword's own top-$M$ list captures.
         The bound equals $\rho_M$ when $\epsilon = 0$ and degrades smoothly as $\epsilon$ grows.
-        The shortlist therefore keeps most of the routing mass when codewords sit close to the tokens and $M$ is large enough.
+        The shortlist therefore keeps most of the routing mass when codewords are close to the tokens and $M$ is large enough.
         The adaptive k-means update is what keeps the codewords close as the representations change during training.
       </p>
     </div>
