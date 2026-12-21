@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      var saved = localStorage.getItem('theme');
+      var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-theme', saved || (dark ? 'dark' : 'light'));
+    })();
+  </script>
+
+  <title>AIR-MoE: Adaptive Inverted-Index Routing for Granular Mixtures-of-Experts (ICLR 2027)</title>
+  <meta name="description" content="AIR-MoE routes tokens to their top-K experts in two stages, a vector-quantised shortlist followed by exact scoring, so that MoE layers with over a million tiny experts become practical.">
+  <link rel="canonical" href="https://kladny.de/air-moe/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AIR-MoE: Adaptive Inverted-Index Routing for Granular Mixtures-of-Experts (ICLR 2027)">
+  <meta property="og:description" content="Two-stage routing for MoEs with more than a million tiny experts: a coarse shortlist from a vector-quantised inverted index, then exact scoring over the shortlist.">
+  <meta property="og:image" content="https://kladny.de/air-moe/static/overview.png">
+  <meta property="og:url" content="https://kladny.de/air-moe/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="AIR-MoE: Adaptive Inverted-Index Routing for Granular Mixtures-of-Experts (ICLR 2027)">
+  <meta name="twitter:image" content="https://kladny.de/air-moe/static/overview.png">
+
+  <link rel="icon" href="../imgs/favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"
+    onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})"></script>
+  <link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+
+<header class="hero wrap">
+  <h1><span class="acronym">AIR-MoE</span><span class="subtitle">Adaptive Inverted-Index Routing for Granular <span style="white-space:nowrap">Mixtures-of-Experts</span></span></h1>
+  <div class="venue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.9-4.9 1.4 1.4-6.3 6.3z"/></svg>Accepted at <b>ICLR 2027</b></div>
+  <div class="authors">
+    <span><a href="https://kladny.de">Klaus-Rudolf Kladny</a><sup>1,2</sup></span>
+    <span>Maximilian Mordig<sup>1,2,3</sup></span>
+    <span>Bernhard Schölkopf<sup>1,2,3,4</sup></span>
+    <span>Michael Muehlebach<sup>1</sup></span>
+  </div>
+  <div class="affils">
+    <span><sup>1</sup>MPI for Intelligent Systems</span>
+    <span><sup>2</sup>Tübingen AI Center</span>
+    <span><sup>3</sup>ETH Zurich</span>
+    <span><sup>4</sup>ELLIS Institute Tübingen</span>
+  </div>
+  <div class="buttons">
+    <a class="btn" href="https://arxiv.org/pdf/2605.04952">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm8 1.5V8h4.5L14 3.5zM8 12v2h8v-2H8zm0 4v2h8v-2H8z"/></svg>
+      Paper
+    </a>
+    <a class="btn" href="https://arxiv.org/abs/2605.04952">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v2H3V3zm0 4h12v2H3V7zm0 4h18v2H3v-2zm0 4h12v2H3v-2zm0 4h18v2H3v-2z"/></svg>
+      arXiv
+    </a>
+    <a class="btn" href="https://anonymous.4open.science/r/adaptive_inverted_index_routing_code-D6FE/">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.53-1.33-1.29-1.69-1.29-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+      Code
+    </a>
+    <a class="btn" href="#bibtex">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v16l-8-4-8 4V5a2 2 0 0 1 2-2z"/></svg>
+      BibTeX
+    </a>
+  </div>
+  <p class="tldr">
+    <b>TL;DR</b>: Granular MoEs want millions of tiny experts, but scoring every expert for every token is too costly.
+    AIR-MoE first <b>shortlists</b> experts with a vector-quantised inverted index, then <b>scores</b> only the shortlist exactly.
+  </p>
+</header>
+
+<main>
+  <!-- ================= interactive demo ================= -->
+  <section class="wrap" id="demo">
+    <h2>How the two-stage routing works</h2>
+    <div class="card demo" id="air-demo" tabindex="0" aria-label="Interactive animation of AIR-MoE routing. Use the left and right arrow keys to step and the space bar to play or pause.">
+      <div class="demo-grid">
+        <div class="stage">
+          <svg viewBox="0 0 600 600" role="img" aria-label="Token space with expert centroids on the unit circle and codewords inside it"></svg>
+          <div class="legend">
+            <span><i class="lg-token"></i>token h</span>
+            <span><i class="lg-code"></i>codeword c<sub>g</sub></span>
+            <span><i class="lg-expert"></i>expert w<sub>e</sub></span>
+            <span><i class="lg-list"></i>posting list L<sub>g</sub></span>
+            <span><i class="lg-exact"></i>exact top-K</span>
+          </div>
+          <div class="hint">Click or drag anywhere in the plot to route your own token</div>
+        </div>
+
+        <div class="panel">
+          <div class="step-head">
+            <span class="step-num">Step 1 / 10</span>
+            <span class="step-stage">Setup</span>
+          </div>
+
+          <div class="step-texts">
+            <div class="step-text active" data-title="Setup">
+              <h3>Experts, centroids and a codebook</h3>
+              <p>Every expert is a tiny FFN with a router centroid $\mathbf{w}_e$. AIR-MoE projects these centroids onto the unit sphere, shown here as the ring of $E$ experts. Token states are not normalised, so they generally lie off the sphere.</p>
+              <p>A small codebook $\mathbf{C}=\{\mathbf{c}_g\}_{g=1}^{G}$ with $G \ll E$ divides token space into cells.</p>
+            </div>
+            <div class="step-text" data-title="Inverted index">
+              <h3>Precompute an inverted index</h3>
+              <p>Before any token is routed, each codeword is scored against <em>all</em> $E$ experts (brighter line = larger inner product), and its top $M$ are kept as its <em>posting list</em>:</p>
+              $$L_g = \operatorname{Top}M_{e\in[E]}\, \langle \mathbf{c}_g, \mathbf{w}_e\rangle$$
+              <p>Stacking the lists gives the inverted index below: one row per codeword. Lists can overlap, so experts are never split into fixed groups. This costs $G \cdot E$ scores, but only once per optimizer step, not once per token.</p>
+            </div>
+            <div class="step-text" data-title="A token arrives">
+              <h3>A token arrives</h3>
+              <p>The router must find the top-$K$ experts for this token's hidden state $\mathbf{h}$.</p>
+              <p>Exact routing would compute $\langle \mathbf{w}_e, \mathbf{h}\rangle$ for all $E$ experts. That is far too expensive when $E$ is over a million.</p>
+            </div>
+            <div class="step-text" data-title="Stage 1: coarse shortlisting">
+              <h3>Stage 1: Coarse shortlisting</h3>
+              <p>Assign the token to its nearest codeword:</p>
+              $$g = \arg\min_{g\in[G]}\, \lVert \mathbf{h}-\mathbf{c}_g\rVert_2$$
+              <p>This takes only $G$ distance computations, and no expert is scored.</p>
+            </div>
+            <div class="step-text" data-title="Retrieve shortlist">
+              <h3>Retrieve the cached shortlist</h3>
+              <p>The token simply reads its codeword's row of the index: the precomputed posting list $L_g$. The other $E-M$ experts are skipped entirely.</p>
+            </div>
+            <div class="step-text" data-title="Stage 2: fine scoring">
+              <h3>Stage 2: Fine scoring</h3>
+              <p>Compute the exact router logits, but only for the $M$ shortlisted experts:</p>
+              $$z_e(\mathbf{h}) = \langle \mathbf{w}_e, \mathbf{h}\rangle, \qquad e\in L_g$$
+            </div>
+            <div class="step-text" data-title="Top-K selection">
+              <h3>Top-$K$ selection</h3>
+              <p>Keep the $K$ highest-scoring experts on the shortlist:</p>
+              $$T \subset L_g \subset [E]$$
+            </div>
+            <div class="step-text" data-title="Gate and combine">
+              <h3>Gate and combine</h3>
+              $$\mathrm{MoE}(\mathbf{h}) = \sum_{e\in T}\gamma_e(\mathbf{h})\,\mathrm{FFN}^{(e)}(\mathbf{h})$$
+              $$\gamma_e(\mathbf{h}) = \frac{\exp z_e(\mathbf{h})}{\sum_{e'\in T} \exp z_{e'}(\mathbf{h})}$$
+              <p>Gradients reach $\mathbf{h}$ and $\mathbf{w}_e$ directly, so no straight-through estimator is needed.</p>
+            </div>
+            <div class="step-text" data-title="Approximation quality">
+              <h3>How close is this to exact top-$K$?</h3>
+              <p>Dashed rings mark the exact top-$K$ over all $E$ experts. Proposition 1 gives a lower bound on the routing mass the shortlist keeps:</p>
+              $$\mathrm{MassRecall}(\mathbf{h}) \ge \frac{\rho_M}{\rho_M + (1-\rho_M)\, e^{2\epsilon(\mathbf{h})}}$$
+              <p>Here $\epsilon(\mathbf{h})=\lVert\mathbf{h}-\mathbf{c}(\mathbf{h})\rVert_2$ is the quantization error and $\rho_M$ is the mass the codeword's own list captures. At $\epsilon=0$ the bound equals $\rho_M$, and it stays close to $\rho_M$ when codewords track the tokens closely.</p>
+            </div>
+            <div class="step-text" data-title="Training: adaptive codebook">
+              <h3>Training: an adaptive codebook</h3>
+              <p>Gradient descent moves the token representations and expert centroids. The codebook follows them <em>without gradients</em>: an EMA k-means update runs on every batch, and dead codewords are reset.</p>
+              <p>After the update, all posting lists are rebuilt from the new codebook.</p>
+            </div>
+          </div>
+
+          <div class="readout">
+            <div class="index-table"><div class="ix-title"><span>Inverted index: codeword → posting list</span><span>experts e0 … e47</span></div></div>
+            <div class="cost">
+              <div class="cost-row cost-exact"><span>Exact router</span><div class="cost-bar"><div class="cost-fill"></div><span class="cost-n">—</span></div></div>
+              <div class="cost-row cost-air"><span>AIR-MoE</span><div class="cost-bar"><div class="cost-fill"></div><span class="cost-n">—</span></div></div>
+            </div>
+            <div class="scores"><div class="scores-title"></div></div>
+            <div class="metrics"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="ctl" type="button" data-act="restart" aria-label="Restart">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>
+        </button>
+        <button class="ctl" type="button" data-act="prev" aria-label="Previous step">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>
+        </button>
+        <button class="ctl is-playing" type="button" data-act="play" aria-label="Pause">
+          <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>
+          <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
+        </button>
+        <button class="ctl" type="button" data-act="next" aria-label="Next step">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>
+        </button>
+        <div class="step-dots"></div>
+        <button class="ctl" type="button" data-act="token">New token</button>
+      </div>
+    </div>
+    <p class="demo-note">
+      A 2-D toy with $E=48$, $G=6$, $M=12$, $K=4$. The paper's largest layers use $E = 1024^2$, $G=512$ and $M=8192$.
+    </p>
+  </section>
+
+  <!-- ================= abstract ================= -->
+  <section class="wrap">
+    <div class="narrow abstract">
+      <h2>Abstract</h2>
+      <p>
+        Sparse Mixture-of-experts (MoE) models enable scalable transformer architectures by activating only a subset
+        of experts per token. Recent evidence suggests that performance improves with increasingly granular experts,
+        i.e., many small experts instead of a few large ones. However, this regime substantially increases routing cost,
+        which can dominate computation and memory. We introduce adaptive inverted-index routing for MoE (AIR-MoE), an
+        inverted-index-inspired routing architecture based on vector quantization (VQ). In a first stage, AIR-MoE performs
+        coarse shortlisting by assigning tokens to VQ codewords to construct a candidate set of experts. In a second stage,
+        fine scoring computes exact routing scores restricted to this shortlist. This two-stage procedure approximates true
+        top-K routing while avoiding full expert scoring and, in contrast to prior work, imposing no structural constraints
+        on expert parameters. AIR-MoE serves as a drop-in replacement for standard routers and requires no modifications to
+        the model architecture or loss function. We further provide a lower bound on the mass recall achieved by AIR-MoE that
+        yields insights into the inner workings. Empirically, AIR-MoE improves the perplexity–FLOPs trade-off over existing
+        MoE routers in regimes with up to more than a million tiny experts, and achieves consistent perplexity improvements
+        over the best existing baseline.
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= method ================= -->
+  <section class="wrap">
+    <div class="narrow">
+      <h2>Method</h2>
+      <figure>
+        <img src="static/overview.png" alt="Overview diagram of AIR-MoE: a token is matched to a codeword, whose cached shortlist selects expert centroids that are then scored exactly to produce the top-K experts." loading="lazy">
+        <figcaption>
+          <b>Overview of AIR-MoE.</b> In the coarse shortlisting stage, vector quantization selects a codeword (blue).
+          The codeword stores a precomputed shortlist $L$ of expert centroids (green), which is refreshed after each optimizer step.
+          The fine scoring stage then scores the shortlisted experts exactly. The codebook is learned without gradients (gear symbol).
+          Only the token representations and expert centroids receive the downstream gradient (dashed orange).
+        </figcaption>
+      </figure>
+
+      <p>
+        Choosing the top-$K$ experts for a token is a <em>maximum inner product search</em> over all $E$ expert centroids.
+        Earlier granular routers make this search cheaper by restricting the model.
+        Hierarchical MoE partitions experts into fixed groups, and PEER forces expert keys into a Cartesian product structure.
+        AIR-MoE takes its idea from inverted-file indices in approximate nearest-neighbour search and adds no such restrictions.
+      </p>
+
+      <div class="steps">
+        <div class="card">
+          <h4><span class="pill" style="background:var(--c-code)"></span>Coarse shortlisting</h4>
+          <p>Quantize each token to its nearest codeword and read that codeword's cached shortlist of $M$ experts. This costs $\mathcal{O}(G)$ per token.</p>
+        </div>
+        <div class="card">
+          <h4><span class="pill" style="background:var(--c-expert)"></span>Fine scoring</h4>
+          <p>Compute the exact logits $\langle \mathbf{w}_e,\mathbf{h}\rangle$ for the shortlist only, then take the top-$K$. This costs $\mathcal{O}(M)$ per token instead of $\mathcal{O}(E)$.</p>
+        </div>
+        <div class="card">
+          <h4><span class="pill" style="background:var(--c-exact)"></span>Bi-level training</h4>
+          <p>Backpropagation trains the token states and expert centroids. EMA k-means updates the codebook without gradients, and the shortlists are rebuilt after every step.</p>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="card stat"><b>1,048,576</b><span>experts in a single MoE layer</span></div>
+        <div class="card stat"><b>~120×</b><span>fewer router scores per token<br>($G+M = 8{,}704$ vs. $E$)</span></div>
+        <div class="card stat"><b>up to 5.4%</b><span>lower perplexity than<br>the best baseline</span></div>
+      </div>
+
+      <h3>Why does a shortlist suffice?</h3>
+      <p>
+        Because the expert centroids have unit norm, moving a token from $\mathbf{h}$ to its codeword $\mathbf{c}(\mathbf{h})$
+        changes every logit by at most $\lVert\mathbf{h}-\mathbf{c}(\mathbf{h})\rVert_2$.
+        So the shortlist's share of the softmax mass can shrink by at most a factor $e^{-\epsilon}$, and the rest can grow by at most $e^{\epsilon}$.
+        At validation time (no routing jitter), this gives a lower bound on the share of routing mass that the shortlist keeps:
+      </p>
+      $$\mathrm{MassRecall}(\mathbf{h}) := \sum_{e\in L(\mathbf{c}(\mathbf{h}))} \pi_e(\mathbf{h}) \;\ge\; \frac{\rho_M}{\rho_M + (1-\rho_M)\, e^{2\epsilon(\mathbf{h})}},
+      \qquad \rho_M := \sum_{e\in L(\mathbf{c}(\mathbf{h}))} \pi_e\big(\mathbf{c}(\mathbf{h})\big).$$
+      <p>
+        Here $\epsilon(\mathbf{h}) = \lVert\mathbf{h}-\mathbf{c}(\mathbf{h})\rVert_2$ is the quantization error and $\rho_M$ is the routing mass that the codeword's own top-$M$ list captures.
+        The bound equals $\rho_M$ when $\epsilon = 0$ and degrades smoothly as $\epsilon$ grows.
+        The shortlist therefore keeps most of the routing mass when codewords sit close to the tokens and $M$ is large enough.
+        The adaptive k-means update is what keeps the codewords close as the representations change during training.
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= results ================= -->
+  <section class="wrap">
+    <div class="narrow">
+      <h2>Results</h2>
+      <p>
+        We replace the middle FFN of a Llama-3-style transformer with a layer of $512^2$ or $1024^2$ single-neuron experts
+        and train on WikiText-103, C5 and OpenWebText2. On every dataset and model size,
+        AIR-MoE reaches lower validation perplexity than PEER, hierarchical MoE and a standard coarse MoE with matched active parameters.
+      </p>
+      <figure>
+        <img src="static/pareto.png" alt="Validation perplexity against training FLOPs on C5 and OpenWebText2. AIR-MoE has the lowest curve." loading="lazy">
+        <figcaption><b>Performance–efficiency trade-off.</b> Validation perplexity vs. training FLOPs. AIR-MoE (blue) occupies the lower-left region of the plot and thus achieves the strongest Pareto trade-off.</figcaption>
+      </figure>
+
+      <div class="card table-wrap" style="padding:8px 6px">
+        <table>
+          <thead>
+            <tr><th></th><th></th><th colspan="2">WikiText-103</th><th colspan="2">C5</th><th colspan="2">OpenWebText2</th></tr>
+            <tr><th>Size</th><th>Method</th><th>PPL ↓</th><th>vs. best</th><th>PPL ↓</th><th>vs. best</th><th>PPL ↓</th><th>vs. best</th></tr>
+          </thead>
+          <tbody>
+            <tr class="air group-start"><td class="size">Small</td><td>AIR-MoE</td><td>19.79</td><td class="gain">+2.1%</td><td>546.87</td><td class="gain">+4.2%</td><td>49.16</td><td class="gain">+5.4%</td></tr>
+            <tr><td></td><td>PEER</td><td>20.30</td><td class="gain">−0.4%</td><td>570.88</td><td class="gain">+0.0%</td><td>51.95</td><td class="gain">+0.0%</td></tr>
+            <tr><td></td><td>Hierarchical</td><td>20.21</td><td class="gain">+0.0%</td><td>918.47</td><td class="gain">−60.9%</td><td>67.21</td><td class="gain">−29.4%</td></tr>
+            <tr><td></td><td>Std. Coarse</td><td>21.79</td><td class="gain">−7.8%</td><td>796.31</td><td class="gain">−39.5%</td><td>56.85</td><td class="gain">−9.4%</td></tr>
+            <tr class="air group-start"><td class="size">Medium</td><td>AIR-MoE</td><td>18.92</td><td class="gain">+3.7%</td><td>43.85</td><td class="gain">+4.4%</td><td>20.64</td><td class="gain">+3.9%</td></tr>
+            <tr><td></td><td>PEER</td><td>19.64</td><td class="gain">+0.0%</td><td>45.88</td><td class="gain">+0.0%</td><td>21.49</td><td class="gain">+0.0%</td></tr>
+            <tr><td></td><td>Hierarchical</td><td>24.05</td><td class="gain">−22.4%</td><td>51.45</td><td class="gain">−12.1%</td><td>25.68</td><td class="gain">−19.5%</td></tr>
+            <tr><td></td><td>Std. Coarse</td><td>21.02</td><td class="gain">−7.0%</td><td>49.81</td><td class="gain">−8.6%</td><td>22.77</td><td class="gain">−5.9%</td></tr>
+            <tr class="air group-start"><td class="size">Large</td><td>AIR-MoE</td><td class="na">–</td><td class="na">–</td><td>46.84</td><td class="gain">+2.1%</td><td>18.03</td><td class="gain">+0.7%</td></tr>
+            <tr><td></td><td>PEER</td><td class="na">–</td><td class="na">–</td><td>47.86</td><td class="gain">+0.0%</td><td>18.16</td><td class="gain">+0.0%</td></tr>
+            <tr><td></td><td>Hierarchical</td><td class="na">–</td><td class="na">–</td><td>51.73</td><td class="gain">−8.1%</td><td>20.24</td><td class="gain">−11.5%</td></tr>
+            <tr><td></td><td>Std. Coarse</td><td class="na">–</td><td class="na">–</td><td>49.06</td><td class="gain">−2.5%</td><td>18.67</td><td class="gain">−2.8%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size:14.5px;color:var(--muted);margin-top:10px">
+        "vs. best" is the change in perplexity relative to the best non-AIR baseline (higher is better).
+        The large model was not trained on WikiText-103 because it overfits.
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= bibtex ================= -->
+  <section class="wrap" id="bibtex">
+    <div class="narrow">
+      <h2>BibTeX</h2>
+      <div class="card bib">
+        <button class="copy" type="button">Copy</button>
+<pre><code>@inproceedings{kladny2027airmoe,
+  title     = {Adaptive Inverted-Index Routing for Granular Mixtures-of-Experts},
+  author    = {Kladny, Klaus-Rudolf and Mordig, Maximilian and
+               Sch{\"o}lkopf, Bernhard and Muehlebach, Michael},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2027}
+}</code></pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <a href="https://kladny.de">← kladny.de</a>
+</footer>
+
+<button id="theme-toggle" type="button" aria-label="Toggle dark mode"><span aria-hidden="true">🌙</span></button>
+
+<script>
+  (function () {
+    var btn = document.getElementById('theme-toggle');
+    function cur() { return document.documentElement.getAttribute('data-theme') || 'light'; }
+    function set(t, save) {
+      document.documentElement.setAttribute('data-theme', t);
+      if (save) localStorage.setItem('theme', t);
+      btn.innerHTML = '<span aria-hidden="true">' + (t === 'dark' ? '☀️' : '🌙') + '</span>';
+      btn.setAttribute('aria-label', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+    }
+    set(cur(), false);
+    btn.addEventListener('click', function () { set(cur() === 'dark' ? 'light' : 'dark', true); });
+
+    var copy = document.querySelector('.copy');
+    copy.addEventListener('click', function () {
+      navigator.clipboard.writeText(document.querySelector('.bib code').textContent).then(function () {
+        copy.textContent = 'Copied';
+        setTimeout(function () { copy.textContent = 'Copy'; }, 1500);
+      });
+    });
+  })();
+</script>
+<script src="static/routing.js"></script>
+</body>
+</html>
